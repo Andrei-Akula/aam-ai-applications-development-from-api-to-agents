@@ -34,3 +34,28 @@ from t3_content_generation._openai_client import OpenAIClientT3
 #   - Use OpenAIClientT3 to connect to OpenAI API
 #   - Use /v1/images/generations endpoint
 #   - The image will be returned in base64 format
+
+
+def main(model_name: str, request: str, **kwargs):
+    # Initialize the OpenAI client
+    client = OpenAIClientT3(
+        endpoint=f"{OPENAI_HOST}/v1/images/generations"
+    )
+
+    data = client.call(
+        model=model_name,
+        prompt=request,
+        **kwargs
+    )
+
+    image_b64 = data.get("data", [{}])[0].get("b64_json", "")
+    if image_b64:
+        image_bytes = base64.b64decode(image_b64)
+        filename = f"{request.replace(' ', '_')}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+        with open(filename, "wb") as f:
+            f.write(image_bytes)
+        print(f"Image saved as {filename}")
+    else:
+        print("No image data received.")
+
+main(model_name="gpt-image-2", request="smiling catdog")

@@ -44,3 +44,34 @@ class Voice:
 #   - Use gpt-4o-mini-tts model
 
 
+def main():
+    url=OPENAI_HOST + "/v1/audio/speech"
+    headers={ 
+        "Authorization": "Bearer " + OPENAI_API_KEY,
+         "Content-Type": "application/json"
+    }
+
+    data = {
+        "model": "gpt-4o-mini-tts",
+        "input": "Why can't we say that black is white?",
+        "voice": "coral",
+        "instructions": "Speak in a cheerful and positive tone."
+    }
+
+    print(json.dumps(data, indent=2))
+
+    response = requests.post(
+        url=url,
+        headers=headers,
+        json=data
+    )
+
+    if response.status_code == 200:
+        file_name = f"tts-{datetime.now()}.mp3"
+        with open(file_name, "wb") as f:
+            f.write(response.content)
+            print(f"Audio saved to {file_name}")
+    else:
+        raise Exception(f"HTTP {response.status_code}: {response.text}") 
+
+main()
