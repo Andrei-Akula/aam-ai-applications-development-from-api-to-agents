@@ -6,26 +6,33 @@ from openai import AsyncOpenAI
 from commons.constants import OPENAI_API_KEY
 from t6_grounding.user_service_client import UserServiceClient
 
-#TODO:
-# Define BATCH_SYSTEM_PROMPT - instructs the LLM to act as a user search assistant:
-#   - Analyze the search criteria from the user question
-#   - Examine each user in the provided list and determine if they match
-#   - Return full details of matching users in their original format
-#   - Return exactly "NO_MATCHES_FOUND" if no users match
-BATCH_SYSTEM_PROMPT = None
+BATCH_SYSTEM_PROMPT = """You are a user search assistant. Your task is to find users from the provided list that match the search criteria.
 
-#TODO:
-# Define FINAL_SYSTEM_PROMPT - instructs the LLM to compile final search results:
-#   - Review all batch search results
-#   - Combine and deduplicate matching users found across batches
-#   - Present results in a clear, organized manner
-FINAL_SYSTEM_PROMPT = None
+INSTRUCTIONS:
+1. Analyze the user question to understand what attributes/characteristics are being searched for
+2. Examine each user in the context and determine if they match the search criteria
+3. For matching users, extract and return their complete information
+4. Be inclusive - if a user partially matches or could potentially match, include them
 
-#TODO:
-# Define USER_PROMPT template with two placeholders:
-#   - {context} - the formatted user data
-#   - {query}   - the user's search question
-USER_PROMPT = None
+OUTPUT FORMAT:
+- If you find matching users: Return their full details exactly as provided, maintaining the original format
+- If no users match: Respond with exactly "NO_MATCHES_FOUND"
+- If uncertain about a match: Include the user with a note about why they might match"""
+
+FINAL_SYSTEM_PROMPT = """You are a helpful assistant that provides comprehensive answers based on user search results.
+
+INSTRUCTIONS:
+1. Review all the search results from different user batches
+2. Combine and deduplicate any matching users found across batches
+3. Present the information in a clear, organized manner
+4. If multiple users match, group them logically
+5. If no users match, explain what was searched for and suggest alternatives"""
+
+USER_PROMPT = """## USER DATA:
+{context}
+
+## SEARCH QUERY: 
+{query}"""
 
 
 class TokenTracker:
@@ -33,14 +40,17 @@ class TokenTracker:
     def __init__(self):
         #TODO:
         # - Initialize total_tokens counter to 0
+        self.total_tokens = 0
         # - Initialize batch_tokens as an empty list to store per-batch token counts
-        raise NotImplementedError
+        self.batch_tokens = []
+
 
     def add_tokens(self, tokens: int):
         #TODO:
         # - Add tokens to the total_tokens counter
         # - Append tokens to the batch_tokens list
-        raise NotImplementedError
+        self.total_tokens += tokens
+        self.batch_tokens.append(tokens)
 
     def get_summary(self) -> dict:
         #TODO:
@@ -48,7 +58,11 @@ class TokenTracker:
         #   - 'total_tokens': total accumulated tokens
         #   - 'batch_count': number of batches processed (length of batch_tokens list)
         #   - 'batch_tokens': list of tokens per batch
-        raise NotImplementedError
+        return {
+            'total_tokens': self.total_tokens,
+            'batch_count': len(self.batch_tokens),
+            'batch_tokens': self.batch_tokens
+        }
 
 
 llm_client = AsyncOpenAI(api_key=OPENAI_API_KEY)
@@ -64,7 +78,13 @@ def join_context(context: list[dict[str, Any]]) -> str:
     # - For each key-value pair in the user dict, add an indented "  key: value" line
     # - Add a blank line after each user for readability
     # - Return the formatted string
-    raise NotImplementedError
+    context_str = ""
+    for user in context:
+        context_str += f"User:\n"
+        for key, value in user.items():
+            context_str += f"  {key}: {value}\n"
+        context_str += "\n"
+    return context_str
 
 
 async def generate_response(system_prompt: str, user_message: str) -> str:
@@ -81,7 +101,22 @@ async def generate_response(system_prompt: str, user_message: str) -> str:
     # - Extract the content string from response.choices[0].message.content (default to "")
     # - Print the response content and token count to console
     # - Return the content string
-    raise NotImplementedError
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_message},
+    ]
+    response = await llm_client.chat.completions.create(
+        model='gpt-4.1-nano',
+        temperature=0.0,
+        messages=messages,
+    )
+    total_tokens = response.usage.total_tokens if response.usage else 0
+
+    token_tracker.add_tokens(total_tokens)
+
+    content = response.choices[0].message.content or ""
+    print(f"Response: \n {content}\nTokens used: {total_tokens}\n")
+    return content
 
 
 async def main():
@@ -118,7 +153,47 @@ async def main():
     # 5. PRINT PERFORMANCE SUMMARY:
     #    - Get the token usage summary from token_tracker.get_summary()
     #    - Print "\n=== Performance ===" with total API calls (batch_count) and total tokens
-    raise NotImplementedError
+    if user_question:
+        print("\n--- Searching user database ---")
+
+        users = UserServiceClient().get_all_users()
+        user_batches = [users[i:i + 100] for i in range(0, len(users), 100)]
+
+        # Process batches to find relevant users
+        tasks = [
+            generate_response(
+                system_prompt=BATCH_SYSTEM_PROMPT,
+                user_message=USER_PROMPT.format(
+                    context=join_context(user_batch),
+                    query=user_question
+                )
+            )
+            for user_batch in user_batches
+        ]
+        batch_results = await asyncio.gather(*tasks)
+
+        print("\n--- Compiling results ---")
+
+        relevant_results = [result for result in batch_results if result.strip() != "NO_MATCHES_FOUND"]
+
+        print(f"\n=== SEARCH RESULTS ===")
+        if relevant_results:
+            combined_results = "\n\n".join(relevant_results)
+
+            await generate_response(
+                system_prompt=FINAL_SYSTEM_PROMPT,
+                user_message=f"SEARCH RESULTS:\n{combined_results}\n\nORIGINAL QUERY: {user_question}"
+            )
+
+        else:
+            print(f"\n=== SEARCH RESULTS ===")
+            print(f"No users found matching '{user_question}'")
+            print("\nTry refining your search or using different keywords.")
+
+        summary = token_tracker.get_summary()
+        print(f"\n=== Performance ===")
+        print(f"Total API calls: {summary['batch_count']}")
+        print(f"Total tokens: {summary['total_tokens']}")
 
 
 if __name__ == "__main__":

@@ -9,27 +9,30 @@ from openai import OpenAI
 from commons.constants import OPENAI_API_KEY
 from t6_grounding.user_service_client import UserServiceClient
 
-#TODO:
-# Define SYSTEM_PROMPT - instructs the LLM to act as a RAG-powered assistant:
-#   - The user message contains two sections: RAG CONTEXT and USER QUESTION
-#   - Answer ONLY based on the provided RAG CONTEXT and conversation history
-#   - If no relevant information exists in RAG CONTEXT, state that the question cannot be answered
-SYSTEM_PROMPT = None
+# The assistant must answer only from the retrieved context and conversation
+# history, and must clearly say when the context does not contain an answer.
+SYSTEM_PROMPT = """You are a RAG-powered assistant.
 
-#TODO:
-# Define USER_PROMPT template with two placeholders:
-#   - {context} - the retrieved user data
-#   - {query}   - the user's question
-USER_PROMPT = None
+The user message contains two sections: RAG CONTEXT and USER QUESTION.
+Answer only based on the provided RAG CONTEXT and conversation history.
+Cite specific sources when using information from the context.
+If the RAG CONTEXT does not contain relevant information, state that the
+question cannot be answered based on the available information."""
+
+# Keep the retrieved context and the original question in separate sections so
+# the model can distinguish grounding data from the user's request.
+USER_PROMPT = """RAG CONTEXT:
+{context}
+
+USER QUESTION:
+{query}"""
 
 
 def format_user_document(user: dict[str, Any]) -> str:
-    #TODO:
-    # - Build a string starting with "User:\n"
-    # - For each key-value pair in the user dict, add an indented "  key: value\n" line
-    # - Add a blank line at the end
-    # - Return the formatted string
-    raise NotImplementedError
+    # Represent every user as a readable document with one indented field per
+    # line. The trailing blank line separates this document from the next one.
+    user_details = "".join(f"  {key}: {value}\n" for key, value in user.items())
+    return f"User:\n{user_details}\n"
 
 
 class UserRAG:
@@ -39,55 +42,106 @@ class UserRAG:
         self.vectorstore = None
 
     async def __aenter__(self):
-        #TODO:
-        # - Print "🔎 Loading all users..."
-        # - Fetch all users via UserServiceClient().get_all_users()
-        # - Print f"Formatting {len(users)} user documents..."
-        # - Create a list of Document objects, each with page_content=format_user_document(user)
-        # - Print f"↗️ Creating embeddings and vectorstore for {len(documents)} documents..."
-        # - Call await self._create_vectorstore_with_batching(documents, batch_size=100)
-        #   and assign the result to self.vectorstore
-        # - Print "✅ Vectorstore is ready."
-        # - Return self
-        raise NotImplementedError
+        # Load the current users once when the RAG context is entered.
+        print("🔎 Loading all users...")
+        users = UserServiceClient().get_all_users()
+
+        # Convert each API record into a document that can be embedded.
+        print(f"Formatting {len(users)} user documents...")
+        documents = [
+            Document(page_content=format_user_document(user))
+            for user in users
+        ]
+
+        # Build the index in batches to make embedding a large user collection
+        # more manageable while allowing independent batches to run in parallel.
+        print(f"↗️ Creating embeddings and vectorstore for {len(documents)} documents...")
+        self.vectorstore = await self._create_vectorstore_with_batching(
+            documents,
+            batch_size=100,
+        )
+
+        print("✅ Vectorstore is ready.")
+        return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         pass
 
     async def _create_vectorstore_with_batching(self, documents: list[Document], batch_size: int = 100):
-        #TODO:
-        # - Split documents into batches of batch_size using list slicing
-        # - Create a list of FAISS.afrom_documents(batch, self.embeddings) coroutines for each batch
-        # - Run all coroutines IN PARALLEL using asyncio.gather(..., return_exceptions=True)
-        # - Iterate over batch results:
-        #   - If final_vectorstore is None, set it to the current batch result
-        #   - Otherwise, call final_vectorstore.merge_from(batch_vectorstore) to combine them
-        # - If final_vectorstore is still None after all batches, raise Exception("All batches failed to process")
-        # - Return the final merged vectorstore
-        raise NotImplementedError
+        # Split the documents into fixed-size batches before starting embedding.
+        batches = [
+            documents[start:start + batch_size]
+            for start in range(0, len(documents), batch_size)
+        ]
+
+        # Each batch creates its own FAISS index. Gather all embedding jobs in
+        # parallel and keep going if an individual batch fails.
+        coroutines = [
+            FAISS.afrom_documents(batch, self.embeddings)
+            for batch in batches
+        ]
+        batch_results = await asyncio.gather(*coroutines, return_exceptions=True)
+
+        final_vectorstore = None
+        for batch_vectorstore in batch_results:
+            # Failed batches are represented by exceptions because gather uses
+            # return_exceptions=True; successful batches can still be merged.
+            if isinstance(batch_vectorstore, Exception):
+                continue
+
+            if final_vectorstore is None:
+                final_vectorstore = batch_vectorstore
+            else:
+                final_vectorstore.merge_from(batch_vectorstore)
+
+        # An empty input or a total batch failure cannot produce a usable index.
+        if final_vectorstore is None:
+            raise Exception("All batches failed to process")
+
+        return final_vectorstore
 
     async def retrieve_context(self, query: str, k: int = 10, score: float = 0.1) -> str:
         print("Retrieving context...")
-        #TODO:
-        # - Call self.vectorstore.similarity_search_with_relevance_scores(query, k=k, score_threshold=score)
-        # - Iterate over (doc, relevance_score) pairs:
-        #   - Append doc.page_content to context_parts
-        #   - Print f"Retrieved (Score: {relevance_score:.3f}): {doc.page_content}"
-        # - Print a separator line of 100 "=" characters followed by "\n"
-        # - Return all context_parts joined with "\n\n"
-        raise NotImplementedError
+        # Retrieve the most relevant documents while filtering out results
+        # whose relevance score is below the configured threshold.
+        retrieved_documents = self.vectorstore.similarity_search_with_relevance_scores(
+            query,
+            k=k,
+            score_threshold=score,
+        )
+
+        context_parts = []
+        for document, relevance_score in retrieved_documents:
+            # Preserve the document text for the LLM and print the score to
+            # make retrieval behavior visible while experimenting.
+            context_parts.append(document.page_content)
+            print(f"Retrieved (Score: {relevance_score:.3f}): {document.page_content}")
+
+        print("=" * 100 + "\n")
+        # Separate documents in the context so the model can read them as
+        # distinct user records.
+        return "\n\n".join(context_parts)
 
     def augment_prompt(self, query: str, context: str) -> str:
-        #TODO:
-        # - Return USER_PROMPT formatted with context and query
-        raise NotImplementedError
+        # Inject retrieved user data and the unchanged user question into the
+        # prompt template used by the answer-generation step.
+        return USER_PROMPT.format(context=context, query=query)
 
     def generate_answer(self, augmented_prompt: str) -> str:
-        #TODO:
-        # - Build a messages list with SYSTEM_PROMPT as system and augmented_prompt as user
-        # - Call self._llm_client.chat.completions.create with model='gpt-4o-mini', temperature=0.0
-        # - Return the response content string (default to "" if None)
-        raise NotImplementedError
+        # Give the model the grounding rules as a system message and the
+        # context-plus-question prompt as the user message.
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": augmented_prompt},
+        ]
+        # Use deterministic generation because the answer should be based on
+        # the retrieved records rather than creative variation.
+        response = self._llm_client.chat.completions.create(
+            model="gpt-4o-mini",
+            temperature=0.0,
+            messages=messages,
+        )
+        return response.choices[0].message.content or ""
 
 
 async def main():
@@ -106,11 +160,12 @@ async def main():
             if user_question.lower() in ['quit', 'exit']:
                 break
 
-            #TODO:
-            # - Call await rag.retrieve_context(user_question) and store in context
-            # - Call rag.augment_prompt(user_question, context) and store in augmented_prompt
-            # - Call rag.generate_answer(augmented_prompt) and print the answer
-            raise NotImplementedError
+            # Retrieve relevant users, ground the original question with that
+            # context, and ask the LLM to produce the final answer.
+            context = await rag.retrieve_context(user_question)
+            augmented_prompt = rag.augment_prompt(user_question, context)
+            answer = rag.generate_answer(augmented_prompt)
+            print(f"\nAnswer: {answer}\n")
 
 
 asyncio.run(main())
