@@ -4,6 +4,18 @@
 
 Always invoke the `write-clean-functions` skill before writing, creating, editing, or refactoring any function.
 
+## Ask, do not guess
+
+If you do not know the answer with 100% certainty, or if the provided context lacks the necessary information, you must follow these rules:
+
+1. State clearly: "I don't know the answer based on my current knowledge."
+2. Propose a specific next step for the user to resolve the gap.
+
+Do not guess, extrapolate, or invent details.
+
+## Implementation
+Retain the original TODO guidance as helpful explanatory comments throughout the implementation.
+
 ## Content
 
 DIALX course repo: 13 independent Python tasks (`t1_llm_api` … `t13_final_task`) that build AI apps directly on vendor APIs (OpenAI/Anthropic/Gemini). It is a learning repo, not a shipped product — there are **no tests, no linter config, no CI**. Each task ships as a README + code with `TODO` markers; the README for the task you're working on is the spec and the source of truth.

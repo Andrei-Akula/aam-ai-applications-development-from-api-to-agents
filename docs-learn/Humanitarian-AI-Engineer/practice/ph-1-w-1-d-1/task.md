@@ -1,0 +1,1 @@
+Write email validation function in Python.

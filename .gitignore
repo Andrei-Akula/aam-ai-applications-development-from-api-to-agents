@@ -6,3 +6,4 @@ __pycache__/
 docs/codemie/analytics
 
 .codex
+docs-learn/course/**/Screenshot*
