@@ -267,3 +267,43 @@ new challenges. Guardrails are your safety net!
 - **No Single Method is Perfect:** Each has trade-offs between speed, cost, and
   accuracy.
 - **It's an Ongoing Challenge:** Both attacks and defenses constantly evolve.
+
+
+---
+План:
+
+1. Guardrails: назначение, входные и выходные риски, границы защиты.
+2. Prompt injection: direct, indirect, many-shot, context-window; почему атаки работают.
+3. Input/output guardrails: validation, PII, moderation, redaction, factuality и policy checks.
+4. Методы: system prompts, rules, ML-классификаторы, LLM-судьи; speed/cost/accuracy.
+5. Hybrid defense-in-depth: порядок слоёв, маршрутизация, false positives/negatives.
+6. Streaming: buffering, параллельная проверка, token-level filtering.
+7. Production-дополнение: threat modeling, tool permissions, fail-open/fail-closed, мониторинг, evals и human escalation.
+
+
+Термины:
+
+- Защитные механизмы ИИ (AI guardrails) — проверки и ограничения вокруг модели.
+- Входная проверка (input guardrail) — проверяет данные до передачи модели.
+- Выходная проверка (output guardrail) — проверяет ответ после генерации.
+- Проверка перед выполнением инструмента (pre-execution tool guardrail) — проверяет опасное действие до его исполнения.
+- Внедрение инструкций (prompt injection) — попытка навязать модели вредоносные команды.
+- Прямое внедрение инструкций (direct prompt injection) — вредоносную команду вводит пользователь.
+- Косвенное внедрение инструкций (indirect prompt injection) — команда скрыта во внешнем источнике.
+- Раскрытие конфиденциальных данных (sensitive information disclosure) — выдача защищаемой информации.
+- Персональные данные (personal data) — сведения, связанные с конкретным человеком.
+- Недоверенный ввод (untrusted input) — данные, которым нельзя доверять без проверки.
+- Контекст модели (model context) — вся информация, доступная модели при генерации.
+- Недетерминированность (non-determinism) — возможность получить разные ответы на одинаковый ввод.
+- Пропустить (allow/pass) — разрешить дальнейшую обработку.
+- Изменить (transform) — очистить, замаскировать или заменить данные.
+- Заблокировать (block) — остановить обработку или действие.
+- Передача человеку (human escalation) — направить случай на ручную проверку.
+- Явное подтверждение (explicit approval) — разрешение уполномоченного человека.
+- Разрешённый список (allowlist) — перечень допустимых значений или получателей.
+- Вызов инструмента (tool call) — запрос модели к внешней функции или сервису.
+- Выполнение инструмента (tool execution) — фактическое совершение запрошенного действия.
+- Побочный эффект (side effect) — изменение внешней системы, например отправка письма или перевод денег.
+- Ложноотрицательный результат (false negative) — угроза есть, но проверка её пропустила.
+- Обход защитных механизмов (guardrail bypass) — успешное преодоление проверки.
+- Многоуровневая защита (defense in depth) — несколько независимых защитных слоёв.
