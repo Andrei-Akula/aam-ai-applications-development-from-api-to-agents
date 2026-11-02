@@ -7,3 +7,6 @@ docs/codemie/analytics
 
 .codex
 docs-learn/course/**/Screenshot*
+
+*.faiss
+*.pkl

@@ -1,4 +1,4 @@
-from commons.constants import OPENAI_API_KEY, ANTHROPIC_API_KEY
+from commons.constants import OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENAI_TERRA_MODEL
 from commons.models.conversation import Conversation
 from commons.models.message import Message
 from commons.models.role import Role
@@ -14,19 +14,51 @@ from t8_agent.task.tools.users.search_users_tool import SearchUsersTool
 from t8_agent.task.tools.users.update_user_tool import UpdateUserTool
 from t8_agent.task.tools.web_search import WebSearchTool
 
+# model = gpt-5.4-mini
 
 def main():
     #TODO:
     # 1. Create UserClient
+    user_client = UserServiceClient()
+
     # 2. Create list with all tools (WebSearchTool, GetUserByIdTool, SearchUsersTool, CreateUserTool, UpdateUserTool, DeleteUserTool)
+    tools = [
+        WebSearchTool(OPENAI_API_KEY),
+        GetUserByIdTool(user_client),
+        SearchUsersTool(user_client),
+        CreateUserTool(user_client),
+        UpdateUserTool(user_client),
+        DeleteUserTool(user_client)
+    ]
+
     # 3. Create OpenAIBasedAgent with all tools (or AnthropicBasedAgent)
+    agent = OpenAIBasedAgent(
+        model=OPENAI_TERRA_MODEL,
+        api_key=OPENAI_API_KEY,
+        tools=tools,
+        system_prompt=SYSTEM_PROMPT,
+    )
     # 4. Create Conversation
+    conversation = Conversation()
+
     # 5. Run infinite loop and in loop and:
     #    - get user input from terminal (`input("> ").strip()`)
     #    - Add User message to Conversation
     #    - Call OpenAIClient with conversation history
     #    - Add Assistant message to Conversation and print its content
-    raise NotImplementedError()
+    while True:
+        user_input = input("> ").strip()
 
+        if user_input.lower() == "exit":
+            print("Exiting the chat. Goodbye!")
+            break
+
+        conversation.add_message(Message(Role.USER, user_input))
+
+        ai_message = agent.get_response(conversation.get_messages(), print_request=True)
+        conversation.add_message(ai_message)
+        print("🤖:", ai_message.content)
+        print("=" * 100)
+        print()
 
 main()
