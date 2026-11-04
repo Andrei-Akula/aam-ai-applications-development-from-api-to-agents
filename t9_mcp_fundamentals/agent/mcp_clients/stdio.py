@@ -1,3 +1,4 @@
+from contextlib import AsyncExitStack
 from typing import Optional
 
 from mcp import ClientSession
@@ -63,7 +64,15 @@ class StdioMCPClient(MCPClient):
         #     command="docker", args=["run", "--rm", "-i", self.docker_image], env=self.env
         # - Otherwise — return StdioServerParameters with:
         #     command=self.command, args=self.args, env=self.env
-        raise NotImplementedError()
+        if self.docker_image is not None:
+            return StdioServerParameters(
+                command="docker",
+                args=["run", "--rm", "-i", self.docker_image],
+                env=self.env,
+            )
+        if self.command is None:
+            raise ValueError("Provide either 'docker_image' or 'command' to launch the MCP server.")
+        return StdioServerParameters(command=self.command, args=self.args, env=self.env)
 
     def _startup_message(self) -> str:
         if self.docker_image:
@@ -84,11 +93,35 @@ class StdioMCPClient(MCPClient):
         # 7. Call `await self.session.initialize()`, assign to `init_result`, and print:
         #    `f"Capabilities: {init_result.model_dump_json(indent=2)}"`
         # 8. Return self
-        raise NotImplementedError()
+        server_params = self._build_server_params()
+        print(self._startup_message())
+
+        async with AsyncExitStack() as startup_stack:
+            self._stdio_context = stdio_client(server_params)
+            read_stream, write_stream = await startup_stack.enter_async_context(self._stdio_context)
+            self._session_context = ClientSession(read_stream, write_stream)
+            self.session = await startup_stack.enter_async_context(self._session_context)
+            init_result = await self.session.initialize()
+            print(f"Capabilities: {init_result.model_dump_json(indent=2)}")
+            self.client = self.session
+            startup_stack.pop_all()
+
+        return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         #TODO:
         # This is the shutdown method.
         # 1. If `self._session_context` is present — call `await self._session_context.__aexit__(exc_type, exc_val, exc_tb)`
         # 2. If `self._stdio_context` is present — call `await self._stdio_context.__aexit__(exc_type, exc_val, exc_tb)`
-        raise NotImplementedError()
+        try:
+            if self._session_context is not None:
+                await self._session_context.__aexit__(exc_type, exc_val, exc_tb)
+        finally:
+            try:
+                if self._stdio_context is not None:
+                    await self._stdio_context.__aexit__(exc_type, exc_val, exc_tb)
+            finally:
+                self.client = None
+                self.session = None
+                self._session_context = None
+                self._stdio_context = None
