@@ -1,0 +1,10 @@
+# Use this workspace to collaborate
+workspace:
+  id: ee020434-c2af-4288-8649-a9a3692278d6
+
+localResources:
+  collections:
+    - ../t10_mcp_advanced/mcp_custom.postman_collection.json
+    - ../t1_llm_api/dial-ai-course.postman_collection.json
+    - ../t6_grounding/mock-user-service.postman_collection.json
+    - ../t8_agent/mock-user-service.postman_collection.json
