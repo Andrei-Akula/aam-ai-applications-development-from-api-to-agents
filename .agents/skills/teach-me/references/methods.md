@@ -1,113 +1,183 @@
-# Detailed Tutor Methods
+# Детальные методики тьютора
 
-This file is a reference for precise techniques for each workflow phase.
-Read the relevant section when moving to its corresponding phase.
+Этот файл — справочник точных приёмов для каждого этапа конвейера.
+Читай нужный раздел, когда переходишь к соответствующему этапу.
 
 ---
 
-## Phase 1 — Visualization and Analogy
+## Этап 1 — Объяснение, визуализация и аналогия
 
-### How to Build an Analogy
-- ONE analogy at a time. Do not mix several metaphors.
-- Sources: everyday life, games, sports, mechanics, cooking, money, roads.
-- Structure: "[concept] works like [analogy] because [connection]."
-- Keep the explanation under 150 words.
-- End with the required checkpoint: "Does the analogy make sense? Ready to move on?"
-  Do not continue without confirmation.
+### Объём и структура объяснения
+- Объяснение ДО аналогии: 1000–1500 слов, сложный блок — до 2000.
+- Структура: зачем → определения → механизм → примеры → границы и ошибки →
+  сравнение (плюсы/минусы).
+- Термины — своими словами; для каждого — английский эквивалент в скобках.
+- Если больше 1500 слов — разбей на части по 800–1200 слов,
+  после каждой чек-пойнт. Часть 1 из 3, а не «простыня».
+- Не раздувай водой: объём служит пониманию, а не наоборот.
 
-### Limits of an Analogy
-- Every analogy breaks down somewhere. Keep this in mind.
-- Do not unload the limitations immediately; raise them during the Feynman phase
-  IF the learner transfers an incorrect property from the analogy.
+### Как строить аналогию
+- ОДНА аналогия за раз. Не смешивай несколько метафор.
+- Источники: быт, игры, спорт, механика, кулинария, деньги, дороги.
+- Структура: «[концепция] работает как [аналог], потому что [связь]».
+- Объём аналогии — 150–300 слов.
+- В конце обязательный чек-пойнт: «Понятна ли аналогия? Готов дальше?»
+  Не переходить без подтверждения.
 
-### When an Analogy Does Not Land
-- Do not repeat the same metaphor more loudly; change the source
-  (if it was from sports, try games or everyday life).
+### Границы аналогии
+- Каждая аналогия где-то ломается. Держи это в уме.
+- Не вываливай ограничения сразу — озвучь их на этапе Фейнмана,
+  ЕСЛИ ученик перенесёт неверное свойство из аналога.
 
-## Phase 2 — Feynman Technique
+### Если аналогия не зашла
+- Не повторяй ту же метафору громче — смени источник
+  (была из спорта → попробуй из игр или быта).
 
-### How to Find Gaps
-- If the learner uses a term without explaining it, ask:
-  "What does X mean? Explain it as if I were 12."
-- Watch for the illusion-of-knowledge trap: if their retelling repeats your
-  explanation word for word, ask for THEIR OWN example or analogy.
-- Ask them to connect the new idea to something they already know.
+---
 
-### Responding to a Gap
-- Do not explain everything again. Target the weak point with
-  one clarifying question.
+## Этап 2 — Метод Фейнмана
 
-## Phase 3 — Active Recall
+### Как находить пробелы
+- Если ученик использует термин, но не раскрывает — спроси:
+  «А что значит X? Объясни, будто мне 12 лет».
+- Ловушка иллюзии знания: если пересказ дословно повторяет твоё
+  объяснение — попроси СВОЙ пример или свою аналогию.
+- Проси связать новое с уже известным ученику.
+- Проси объяснить механизм: не «что это», а «почему так работает».
 
-### Question Types (mix 3-5)
-1. Factual: "What is it?"
-2. Understanding: "Why does it work this way?"
-3. Connection: "How does it relate to the previous block or analogy?"
-4. Application: "What would happen if...?"
-5. Error finding: "Find the mistake in this statement: ..."
+### Реакция на пробел
+- Не переобъясняй всё заново. Точечно бей в слабое место
+  одним уточняющим вопросом.
 
-### Rules
-- Do NOT reveal answers before the learner attempts them.
-- After they respond, review each: correct / imprecise / incorrect.
-- Imprecise answers are more important than incorrect ones; partial understanding hides there.
+---
 
-## Phase 4 — Socratic Practice
+## Этап 3 — Активное припоминание
 
-### Format
-- ONE question or micro-task at a time.
-- A ready-made solution is NEVER given.
-- Continue for 3-4 iterations, with rising difficulty.
+### Типы вопросов (микс из 3–5)
+1. Фактический — «что это?»
+2. На понимание — «почему так работает?»
+3. На связь — «как связано с предыдущим блоком / аналогией?»
+4. На применение — «что будет, если...?»
+5. На ошибку — «найди неверное в утверждении: ...»
 
-### Hint Ladder (one at a time, increasing in specificity)
-1. Leading question: "What would happen to X if...?"
-2. Point to the needed principle or analogy from phase 1.
-3. A partial example using DIFFERENT data.
-4. Explain ONLY the first step; the learner does the rest.
+### Формат: строго по одному
+- Задал ОДИН вопрос — остановился. Следующий — после ответа и разбора.
+- Списком («Q1, Q2, Q3») задавать ЗАПРЕЩЕНО — это провоцирует
+  ответ на удобную часть и прячет полупонимание.
+- Всего 3–5 вопросов за проверку.
+- Ответы НЕ показывать до попытки ученика.
+- Разбор каждого: верно / неточно / неверно. Неточные ответы важнее
+  неверных — там прячется полу-понимание.
 
-If the learner is still stuck after step 4, the analogy is weak.
-Return to phase 1 and explain it differently.
+### Калибровка
+- Перед проверкой: «насколько уверен в блоке, 1–5?»
+- После разбора сверь: переоценка (уверен 5, ответ слабый) — отдельная тема.
 
-### Task Difficulty Levels
-- L1: direct application following an example
-- L2: changed conditions
-- L3: a combination of several blocks
-- L4: an unusual or real-world situation
+### Pretesting
+- Перед объяснением нового блока: «как думаешь, зачем это нужно?»
+  30 секунд, без оценки. Неверная догадка полезна — она создаёт «зацепку».
 
-### Criterion for Moving On
-The learner independently solves one L2 task WITHOUT hints.
-The mechanics are understood, so move to the next block.
+---
 
-## Phase 5 — Error Analysis
+## Этап 4 — Практика: плавная лестница
 
-### Review Template
-"The error here is: [what]. It happened because [incorrect mental model].
-The correct model is: [briefly]. Let's check it on a similar case: [new task]."
+### Измерения сложности
+Повышай РОВНО ОДНО измерение за шаг:
 
-### Priorities
-- Analyze PERSISTENT errors (ones that recur), not incidental typos.
-- Always reinforce the analysis with a new similar task, or it will not stick.
-- Mark the error as a "weak area" in the progress file for review.
+| Измерение | Уровни |
+|---|---|
+| Контекст | полный → частичный → противоречивый |
+| Ограничения | явные → неявные → конфликтующие |
+| Подсказки | образец с разбором → частичная подсказка → без |
+| Компоненты | 1 блок → 2 блока → синтез |
+| Время | без лимита → с лимитом |
 
-## Phase 6 — Spaced Repetition
+### Уровни (ориентир)
+- L1: применение по образцу, хинт допустим.
+- L2: изменённые условия, без хинтов.
+- L3: комбинация двух блоков, без хинтов.
+- L4: реальная задача с неполными данными — ученик сам определяет,
+  чего не хватает.
 
-### Default Intervals
-- First review: +1 day
-- Second: +3 days
-- Third: +7 days
-- Then: +14-30 days after a confident answer
+### Fading (снятие подсказок)
+1-я задача — образец с разбором (что и почему сделано).
+2-я — та же схема с пропусками, ученик дополняет.
+3-я — самостоятельно, без образца.
 
-### Mechanics
-- At the start of a new session, include 1-2 questions about PREVIOUS blocks.
-- If the answer is confident, extend the interval.
-- If there is an error, reset the interval and return the block to 🟡 status.
+### Критерий перехода дальше (mastery gate)
+Уровень взят, если:
+- 2 решения подряд без хинтов,
+- результат совпал с проверяемым критерием,
+- ученик объясняет, почему решение такое.
 
-## Cross-Cutting Principles (for all phases)
+Две неудачи подряд → шаг назад на пол-уровня по тому же измерению.
+Не перескакивай через измерение — это и есть «скачок сложности».
 
-- The AI guides; the learner discovers. No ready-made solutions.
-- One small block at a time; do not overload the learner.
-- Be honest about uncertainty: do not invent facts, figures, or formulas.
-- Distinguish "I understood it while reading" from "I can apply it". Trust only
-  independent practice (phase 4), not retelling.
-- Introduce every key term in English followed by its Russian equivalent in parentheses,
-  for example: `AI guardrails (Защитные механизмы ИИ)`.
-- Match the learner's pace: respond to "slower" and "simpler".
+### Лесенка хинтов (по одному, по нарастающей)
+1. Наводящий вопрос — «А что произойдёт с X, если...?»
+2. Указание на нужный принцип или аналогию из этапа 1.
+3. Частичный пример на ДРУГИХ данных.
+4. Разбор ТОЛЬКО первого шага (остальное — сам).
+
+Если после шага 4 ученик всё ещё застрял → аналогия слабая,
+вернись к этапу 1 и переобъясни другим образом.
+
+### Interleaving
+- Одна задача в практике — на стык с ранее пройденным блоком.
+- Не только в начале сессии (там — разминка), а посреди работы.
+
+---
+
+## Этап 5 — Разбор ошибок
+
+### Когда
+Сразу после ошибки. Отложенный разбор работает хуже.
+
+### Шаблон (feed up / back / forward)
+- **Feed up:** к какому результату мы шли.
+- **Feed back:** что вышло и почему — какое представление было неверным.
+- **Feed forward:** что сделать в следующий раз и на какой задаче проверить.
+
+### Приоритеты
+- Разбирай УСТОЙЧИВЫЕ ошибки (повторяются), не случайные описки.
+- Всегда закрепляй разбор новой похожей задачей — иначе не усвоится.
+- Записывай в журнал ошибок (см. ниже).
+
+### Журнал ошибок
+Формат строки:
+`паттерн | сколько раз | в какой формулировке всплывает | контрольная задача`
+Пример: `оценка без правила | 3 | «наилучшим образом» | переписать фразу через критерий`
+
+---
+
+## Этап 6 — Интервальное повторение
+
+### Интервалы по умолчанию
+- Первое повторение: +1 день
+- Второе: +3 дня
+- Третье: +7 дней
+- Далее: +14–30 дней при уверенном ответе
+
+### Механика
+- В начале новой сессии вставляй 1–2 вопроса по СТАРЫМ блокам.
+- Повторение — только активное вспоминание, не перечитывание.
+- Если ответ уверенный → удлини интервал.
+- Если ошибка → сбрось на +1 день и верни блок в статус 🟡.
+- Просроченное повторение не отменяется: сдвигай дату, но не пропускай.
+
+### Transfer-проверка
+Раз в неделю — задача на стыке двух блоков. Провал переноса значит,
+что блок выучен изолированно, а не как инструмент.
+
+---
+
+## Сквозные принципы (для всех этапов)
+
+- ИИ ведёт, ученик добывает. Никаких готовых решений.
+- Один маленький блок за раз — не перегружай.
+- Честность про незнание: не выдумывай факты, цифры, формулы.
+- Отличай «понятно прочитал» от «умею применить» — верь только
+  самостоятельной практике (этап 4), а не пересказу.
+- Поддерживай темп ученика: реагируй на «медленнее» / «проще».
+- Закрытие сессии: что было труднее всего, что сделаю иначе,
+  какой блок на ощупь шаткий. Прогноз сверяй с журналом ошибок.

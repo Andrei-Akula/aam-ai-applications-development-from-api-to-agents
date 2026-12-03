@@ -1,4 +1,6 @@
 import json
+import sys
+from pathlib import Path
 from typing import Optional
 
 import uvicorn
@@ -6,7 +8,13 @@ from fastapi import FastAPI, Header
 from fastapi.responses import Response
 from fastapi.responses import StreamingResponse
 
-from models.request import MCPRequest
+# Allow running this file both as a module from the repo root
+# (`python -m t10_mcp_advanced.mcp_server.server`) and directly (`python server.py`).
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from t10_mcp_advanced.mcp_server.models.request import MCPRequest
 from t10_mcp_advanced.mcp_server.models.response import MCPResponse, ErrorResponse
 from t10_mcp_advanced.mcp_server.ums_mcp_server import UmsMCPServer
 
@@ -25,7 +33,15 @@ def _validate_accept_header(accept_header: Optional[str]) -> bool:
     # 3. Check if any type in `accept_types` contains 'application/json' and assign to `has_json`
     # 4. Check if any type in `accept_types` contains 'text/event-stream' and assign to `has_sse`
     # 5. Return `has_json and has_sse`
-    raise NotImplementedError()
+    if not accept_header:
+        return False
+
+    accept_types = [accept_type.strip().lower() for accept_type in accept_header.split(",")]
+    has_json = any("application/json" in accept_type for accept_type in accept_types)
+    has_sse = any("text/event-stream" in accept_type for accept_type in accept_types)
+
+    return has_json and has_sse
+
 
 async def _create_sse_stream(messages: list):
     """Create Server-Sent Events stream for responses"""
@@ -34,12 +50,27 @@ async def _create_sse_stream(messages: list):
     # 2. For each message, create `event_data` string in format: f"data: {json.dumps(message.dict(exclude_none=True))}\n\n"
     # 3. Yield `event_data.encode('utf-8')`
     # 4. After loop, yield final message: b"data: [DONE]\n\n" (indicator that the streaming is finished)
-    raise NotImplementedError()
+    for message in messages:
+        event_data = f"data: {json.dumps(message.model_dump(exclude_none=True))}\n\n"
+        yield event_data.encode("utf-8")
+
+    yield b"data: [DONE]\n\n"
+
+
+def _error_response(status_code: int, code: int, message: str, request_id: Optional[str | int] = None) -> Response:
+    """Build an HTTP response carrying a JSON-RPC error body"""
+    error_response = MCPResponse(id=request_id, error=ErrorResponse(code=code, message=message))
+    # `exclude_none` keeps the JSON-RPC response valid: it must carry `error` but never `result` as well.
+    return Response(
+        status_code=status_code,
+        content=error_response.model_dump_json(exclude_none=True),
+        media_type="application/json"
+    )
+
 
 @app.post("/mcp")
 async def handle_mcp_request(
         request: MCPRequest,
-        response: Response,
         accept: Optional[str] = Header(None),
         mcp_session_id: Optional[str] = Header(None, alias=MCP_SESSION_ID_HEADER)
 ):
@@ -54,6 +85,14 @@ async def handle_mcp_request(
     #           - status_code=406,
     #           - content=error_response.model_dump_json(),
     #           - media_type="application/json"
+    if not _validate_accept_header(accept):
+        return _error_response(
+            status_code=406,
+            code=-32600,
+            message="Client must accept both application/json and text/event-stream"
+        )
+
+    #TODO:
     # 2. Handle initialization (no session required):
     #       - If `request.method == "initialize"`:
     #           - Call `mcp_server.handle_initialize(request)` and assign to `mcp_response, session_id`
@@ -79,18 +118,94 @@ async def handle_mcp_request(
     #           - Handle tools/list: if `request.method == "tools/list"`, call `mcp_server.handle_tools_list(request)` and assign to `mcp_response`
     #           - Handle tools/call: if `request.method == "tools/call"`, call `mcp_server.handle_tools_call(request)` and assign to `mcp_response`
     #           - Handle unknown methods: else create `mcp_response` with MCPResponse(id=request.id, error=ErrorResponse(code=-32602, message=f"Method '{request.method}' not found"))
+    if request.method == "initialize":
+        # Spec (Transports → Session Management): a client starts a new session by sending
+        # `InitializeRequest` "without a session ID attached", so `initialize` carrying a
+        # session id is a protocol violation and re-initialization of a live session is impossible.
+        if mcp_session_id:
+            return _error_response(
+                status_code=400,
+                code=-32600,
+                message="initialize must not carry a session ID: start a new session without the Mcp-Session-Id header",
+                request_id=request.id
+            )
+
+        mcp_response, session_id = mcp_server.handle_initialize(request)
+        # The session id reaches the client through this header on the StreamingResponse below
+        # (FastAPI does not merge headers set on an injected `Response` once a new response is returned).
+        mcp_session_id = session_id
+    else:
+        if not mcp_session_id:
+            return _error_response(status_code=400, code=-32600, message="Missing session ID", request_id=request.id)
+
+        session = mcp_server.get_session(mcp_session_id)
+        if not session:
+            # Spec: a request carrying a session id the server has terminated MUST be answered
+            # with HTTP 404, so the client knows it has to initialize a new session.
+            return _error_response(status_code=404, code=-32600, message="Session not found", request_id=request.id)
+
+        if request.method == "notifications/initialized":
+            session.ready_for_operation = True
+            return Response(
+                status_code=202,
+                headers={MCP_SESSION_ID_HEADER: session.session_id}
+            )
+
+        if not session.ready_for_operation:
+            return _error_response(
+                status_code=400,
+                code=-32600,
+                message="Session is not initialized yet",
+                request_id=request.id
+            )
+
+        if request.method == "tools/list":
+            mcp_response = mcp_server.handle_tools_list(request)
+        elif request.method == "tools/call":
+            mcp_response = await mcp_server.handle_tools_call(request)
+        else:
+            # JSON-RPC 2.0: an unknown method is always -32601 Method not found (-32602 is for invalid params).
+            mcp_response = MCPResponse(
+                id=request.id,
+                error=ErrorResponse(code=-32601, message=f"Method not found: {request.method}")
+            )
+
+    #TODO:
     # 4. Return StreamingResponse:
     #       - content=_create_sse_stream([mcp_response])
     #       - media_type="text/event-stream"
     #       - headers={"Cache-Control": "no-cache", "Connection": "keep-alive", MCP_SESSION_ID_HEADER: mcp_session_id}
-    raise NotImplementedError()
+    return StreamingResponse(
+        content=_create_sse_stream([mcp_response]),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            MCP_SESSION_ID_HEADER: mcp_session_id
+        }
+    )
+
+
+@app.delete("/mcp")
+async def terminate_mcp_session(
+        mcp_session_id: Optional[str] = Header(None, alias=MCP_SESSION_ID_HEADER)
+):
+    """Explicit session termination (the spec lets a server answer 405 when it does not support it)"""
+    if not mcp_session_id:
+        return _error_response(status_code=400, code=-32600, message="Missing session ID")
+
+    if not mcp_server.terminate_session(mcp_session_id):
+        return _error_response(status_code=404, code=-32600, message="Session not found")
+
+    return Response(status_code=204)
 
 
 if __name__ == "__main__":
+    # The app object is passed directly (like t11 does) so the module can be started either way;
+    # auto-reload is not available in this form — run `uvicorn t10_mcp_advanced.mcp_server.server:app --reload` for it.
     uvicorn.run(
-        "server:app",
+        app,
         host="0.0.0.0",
         port=8006,
-        reload=True,
         log_level="debug"
     )

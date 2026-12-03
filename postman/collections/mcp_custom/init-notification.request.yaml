@@ -1,0 +1,19 @@
+$kind: http-request
+url: http://localhost:8006/mcp
+method: POST
+headers:
+  Accept: application/json,text/event-stream
+  mcp-session-id: df56a9f621dc47a8adc3e136d0ecd1cc
+body:
+  type: json
+  content: |-
+    {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+    }
+auth:
+  type: noauth
+settings:
+  disabledSystemHeaders:
+    - accept
+order: 2000

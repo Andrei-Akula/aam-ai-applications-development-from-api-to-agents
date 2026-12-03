@@ -31,7 +31,32 @@ async def _get_jwks() -> dict:
     #    call `.raise_for_status()`, parse the JSON, and store it in `_jwks_cache`
     #    Print "🔑 Fetching JWKS from ..." before and "🔑 JWKS cached successfully" after
     # 2. Return `_jwks_cache`
-    raise NotImplementedError()
+    if _jwks_cache is None:
+        print(f"🔑 Fetching JWKS from {JWKS_URL}")
+        async with httpx.AsyncClient() as http_client:
+            response = await http_client.get(JWKS_URL)
+            response.raise_for_status()
+            _jwks_cache = response.json()
+        print("🔑 JWKS cached successfully")
+
+    return _jwks_cache
+
+
+async def _decode_token(token: str) -> dict:
+    """Validate the JWT signature, issuer and expiry; return its claims"""
+    jwks = await _get_jwks()
+    return jwt.decode(
+        token,
+        jwks,
+        algorithms=["RS256"],
+        issuer=ISSUER,
+        options={"verify_aud": False}
+    )
+
+
+def _realm_roles(claims: dict) -> list[str]:
+    """Extract the realm roles Keycloak embeds in `claims["realm_access"]["roles"]`"""
+    return claims.get("realm_access", {}).get("roles", [])
 
 
 # ==================== MIDDLEWARE ====================
@@ -50,6 +75,11 @@ class JWTAuthMiddleware(BaseHTTPMiddleware):
 
         # ── Step 1: Check header presence ──────────────────────────────
         #TODO: If `auth_header` doesn't start with "Bearer " — return a 401 JSONResponse
+        if not auth_header.startswith("Bearer "):
+            return JSONResponse(
+                {"error": "Missing or invalid Authorization header. Expected: Bearer <token>"},
+                status_code=401
+            )
 
         token = auth_header.removeprefix("Bearer ")
 
@@ -59,6 +89,10 @@ class JWTAuthMiddleware(BaseHTTPMiddleware):
         # 2. Decode the token with `jwt.decode` using algorithm `RS256`, the fetched JWKS,
         #    `issuer=ISSUER`, and `options={"verify_aud": False}`
         #    Wrap in try/except for `JWTError` and return a 401 JSONResponse on failure
+        try:
+            claims = await _decode_token(token)
+        except JWTError as error:
+            return JSONResponse({"error": f"Invalid or expired token: {error}"}, status_code=401)
 
         # ── Step 3: Check realm role ────────────────────────────────────
         # Keycloak embeds roles in: claims["realm_access"]["roles"]
@@ -66,4 +100,13 @@ class JWTAuthMiddleware(BaseHTTPMiddleware):
         # 1. Extract the list of realm roles from the decoded claims
         # 2. If `REQUIRED_ROLE` is not present — return a 403 JSONResponse listing the user's roles
         # 3. Print the authenticated username and their roles, then pass the request to the next handler
-        raise NotImplementedError()
+        roles = _realm_roles(claims)
+
+        if REQUIRED_ROLE not in roles:
+            return JSONResponse(
+                {"error": f"Access forbidden: role '{REQUIRED_ROLE}' is required", "your_roles": roles},
+                status_code=403
+            )
+
+        print(f"✅ Authenticated user: {claims.get('preferred_username')} | roles: {roles}")
+        return await call_next(request)

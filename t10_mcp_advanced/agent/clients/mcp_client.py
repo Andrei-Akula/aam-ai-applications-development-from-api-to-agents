@@ -67,3 +67,17 @@ class MCPClient:
 
         return content
 
+    async def close(self) -> None:
+        """Exit session and transport contexts in the same task that entered them.
+
+        Both contexts are anyio based, so leaving them to the garbage collector makes
+        anyio tear down its cancel scopes in a foreign task and crash at interpreter exit.
+        """
+        if self._session_context is not None:
+            await self._session_context.__aexit__(None, None, None)
+            self._session_context = None
+            self.session = None
+        if self._streams_context is not None:
+            await self._streams_context.__aexit__(None, None, None)
+            self._streams_context = None
+

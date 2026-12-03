@@ -8,3 +8,7 @@ localResources:
     - ../t1_llm_api/dial-ai-course.postman_collection.json
     - ../t6_grounding/mock-user-service.postman_collection.json
     - ../t8_agent/mock-user-service.postman_collection.json
+
+cloudResources:
+  collections:
+    ../postman/collections/mcp_custom: 0541a8b2-e27b-4f37-98ff-5810d0fd7e46

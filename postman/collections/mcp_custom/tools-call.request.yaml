@@ -1,0 +1,27 @@
+$kind: http-request
+name: tools/call
+url: http://localhost:8006/mcp
+method: POST
+headers:
+  Accept: application/json,text/event-stream
+  mcp-session-id: SESSION_ID_FROM_RESP_HEADER_ON_INITIALIZE
+body:
+  type: json
+  content: |-
+    {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "get_user_by_id",
+            "arguments": {
+                "id": 999
+            }
+        }
+    }
+auth:
+  type: noauth
+settings:
+  disabledSystemHeaders:
+    - accept
+order: 4000

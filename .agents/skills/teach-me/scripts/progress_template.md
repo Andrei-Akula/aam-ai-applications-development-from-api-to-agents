@@ -1,32 +1,32 @@
-# Learning Progress
+# Прогресс обучения
 
-**Topic:** AI guardrails (Защитные механизмы ИИ)
-**Goal:** Understand production guardrails
-**Level:** Intermediate
-**Deadline:**
+**Тема:** 
+**Цель:** 
+**Уровень:** 
+**Дедлайн:** 
+**Время в день:** 
 
-## Blocks
-| # | Block | Status | Last Review | Next Review |
-|---|-------|--------|-------------|-------------|
-| 1 | Threat modeling and pre-execution tool guardrails | 🟢 mastered | 2026-09-11 | 2026-09-12 |
-| 2 | Tool permissions and least privilege | 🟢 mastered | 2026-09-11 | 2026-09-12 |
-| 3 | Fail-open, fail-closed, and human escalation | 🟢 mastered | 2026-09-11 | 2026-09-12 |
-| 4 | Monitoring and privacy-safe logging | 🟢 mastered | 2026-09-11 | 2026-09-12 |
-| 5 | Evals, false positives, and false negatives | 🟢 mastered | 2026-09-11 | 2026-09-12 |
-| 6 | Human escalation and reviewer decisions | 🟢 mastered | 2026-09-11 | 2026-09-12 |
+## Блоки
+| # | Блок | Статус | Повторение | Следующее |
+|---|------|--------|------------|-----------|
+| 1 |      | 🔴 не начат / 🟡 шатко / 🟢 освоено | — | — |
 
-## Weak Areas (need to revisit)
-- Distinguish `or` from `and` when defining approval policies.
+Статус ставится по mastery gate: 2 решения подряд без хинтов + объяснение «почему так».
 
-## Session Notes
-- Identified assets, attack paths, impact, and controls for AI-assisted money transfers.
-- Applied an approval rule for high-value transfers or new recipients.
-- Applied action and scope constraints to an order-cancellation request.
-- Chose failure policies according to operation impact and reversibility.
-- Defined privacy-safe audit fields and a prompt-injection alert threshold.
-- Used evaluation scenarios to detect guardrail regressions before production.
-- Distinguished automatic blocking from escalation for manual decisions or incident investigation.
-- Completed the production guardrails section; review all blocks on 2026-09-12, 2026-09-14, and 2026-09-18.
-- Completed Grounding review on 2026-09-12: input and output grounding, source selection, claim validation, source attribution, confidence scoring, and grounding beyond RAG.
-- Weak area for Grounding review: resolving conflicting sources by checking authority, freshness, and whether an API field is explicitly authoritative for the requested operation.
-- Review Grounding on 2026-09-13, 2026-09-15, and 2026-09-19.
+## Журнал ошибок
+| Паттерн | Раз | Где всплывает | Контрольная задача |
+|---|---|---|---|
+|  |  |  |  |
+
+## Уверенность и результат
+| Дата | Блок | Прогноз (1–5) | Факт | Вывод |
+|---|---|---|---|---|
+|  |  |  |  |  |
+
+## Заметки сессии
+- 
+
+## Правила ведения
+- Один блок — одна строка; чужие блоки не перезаписывать.
+- Правки помечать датой.
+- Если файл меняли параллельно — сверять и отмечать расхождение, а не затирать.
